@@ -1,3 +1,4 @@
+import { sendApiError } from '@/lib/api-errors';
 import { permissions } from '@/lib/permissions';
 import { throwIfNoTeamAccess } from 'models/team';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -17,11 +18,8 @@ export default async function handler(
           error: { message: `Method ${req.method} Not Allowed` },
         });
     }
-  } catch (error: any) {
-    const message = error.message || 'Something went wrong';
-    const status = error.status || 500;
-
-    res.status(status).json({ error: { message } });
+  } catch (error) {
+    sendApiError(res, error);
   }
 }
 

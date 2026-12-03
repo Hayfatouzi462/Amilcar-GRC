@@ -1,3 +1,4 @@
+import { withApiErrors } from '@/lib/api-errors';
 import { statuses, statusLabels } from '@/lib/tasks';
 import { serializeForApi } from '@/lib/serialize';
 import {
@@ -87,10 +88,7 @@ const parseReorderTasks = (value: unknown) => {
   return { tasks, errors };
 };
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
   switch (method) {
@@ -222,3 +220,5 @@ const handlePUT = async (req: NextApiRequest, res: NextApiResponse) => {
     error: null,
   });
 };
+
+export default withApiErrors(handler);

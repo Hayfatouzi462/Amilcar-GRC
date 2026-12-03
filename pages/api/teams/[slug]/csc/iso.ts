@@ -1,3 +1,4 @@
+import { withApiErrors } from '@/lib/api-errors';
 import { setCscIso, getCscIso } from 'models/team';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { throwIfNoTeamAccess } from 'models/team';
@@ -7,10 +8,7 @@ import { Plan } from '@/generated/browser';
 import { validateApiRequestBody } from '@/lib/api-validation';
 import { cscIsoWriteRequestSchema } from '@/lib/properties';
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
   switch (method) {
@@ -73,3 +71,5 @@ const handlePUT = async (req: NextApiRequest, res: NextApiResponse) => {
 
   return res.status(200).json({ data: { iso: responce }, error: null });
 };
+
+export default withApiErrors(handler);

@@ -3,6 +3,8 @@ import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { GetServerSidePropsContext } from 'next';
+import { getTeamAccess } from '@/lib/teams';
+import { isAllowed } from 'models/user';
 import {
   Error,
   Loading,
@@ -352,7 +354,15 @@ const TaskById = () => {
 
 export async function getServerSideProps({
   locale,
+  req,
+  res,
+  query,
 }: GetServerSidePropsContext) {
+  const access = await getTeamAccess(req, res, query);
+  if (!access || !isAllowed(access.teamMember.role, 'task', 'read')) {
+    return { notFound: true };
+  }
+
   const cscTranslations = [
     'csc/iso-2013',
     'csc/iso-2022',

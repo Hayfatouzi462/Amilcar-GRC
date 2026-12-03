@@ -22,6 +22,10 @@ export async function getTeamAccess(
   }
 
   const teamMember = await getTeamMember(userId, slug);
+  if (!teamMember) {
+    return null;
+  }
+
   const team = teamMember.team;
 
   const plan = getCurrentPlan(team.subscription);

@@ -1,7 +1,7 @@
 /* eslint @typescript-eslint/no-var-requires: "off" */
 const { i18n } = require('./next-i18next.config');
 const removeImports = require('next-remove-imports')({
-  test: /node_modules\/@uiw([\s\S]*?)\.(tsx|ts|js|mjs|jsx)$/, // Target only @uiw files
+  test: /[\\/]node_modules[\\/]@uiw[\\/].*\.(tsx|ts|js|mjs|jsx)$/,
 });
 
 // Redirect root URL to login page

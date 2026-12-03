@@ -1,3 +1,4 @@
+import { sendApiError } from '@/lib/api-errors';
 import { ApiError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
 import { sendAudit } from '@/lib/retraced';
@@ -38,11 +39,8 @@ export default async function handler(
           error: { message: `Method ${method} Not Allowed` },
         });
     }
-  } catch (error: any) {
-    const message = error.message || 'Something went wrong';
-    const status = error.status || 500;
-
-    res.status(status).json({ error: { message } });
+  } catch (error) {
+    sendApiError(res, error);
   }
 }
 

@@ -1,3 +1,4 @@
+import { withApiErrors } from '@/lib/api-errors';
 import { createTask, getTeamTasks } from 'models/task';
 import { throwIfNoTeamAccess } from 'models/team';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -10,10 +11,7 @@ import { DEFAULT_TASK_PRIORITY, isTaskPriority } from '@/lib/tasks';
 import { trackServerEvent } from '@/lib/matomo/server';
 import { MatomoEvent } from '@/lib/matomo/events';
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
   switch (method) {
@@ -101,3 +99,5 @@ const handlePOST = async (req: NextApiRequest, res: NextApiResponse) => {
 
   return res.status(200).json({ data: {}, error: null });
 };
+
+export default withApiErrors(handler);

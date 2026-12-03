@@ -1,5 +1,6 @@
+import { ApiError } from '@/lib/errors';
+import { withApiErrors } from '@/lib/api-errors';
 import formidable from 'formidable';
-import fs from 'fs';
 import {
   deleteAttachment,
   findAttachmentById,
@@ -8,8 +9,6 @@ import {
 } from 'models/attachment';
 import { checkExtensionAndMIMEType } from 'models/attachment';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import path from 'path';
-import { promisify } from 'util';
 import { throwIfNoTeamAccess } from 'models/team';
 import { throwIfNotAllowed } from 'models/user';
 import { notificationService } from '@/lib/notifications/notification-service';
@@ -23,10 +22,7 @@ export const config = {
   },
 };
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
   switch (method) {
@@ -45,51 +41,45 @@ export default async function handler(
   }
 }
 
-// Download an attachment
+const getTaskNumber = (req: NextApiRequest) => {
+  const raw = req.query.taskNumber;
+  const number = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : 0;
+  if (!Number.isInteger(number) || number < 1 || number > 2147483647) {
+    throw new ApiError(404, 'Not found');
+  }
+  return number;
+};
+
+const getAttachmentId = (req: NextApiRequest) => {
+  const { id } = req.query;
+  if (typeof id !== 'string' || !id) {
+    throw new ApiError(404, 'Not found');
+  }
+  return id;
+};
+
 const handleGET = async (req: NextApiRequest, res: NextApiResponse) => {
   const teamMember = await throwIfNoTeamAccess(req, res);
   throwIfNotAllowed(teamMember, 'task', 'read');
-
-  const { id } = req.query;
-
-  try {
-    const attachment = await findAttachmentById(id as string);
-
-    if (!attachment) {
-      return res.status(200).json({
-        data: null,
-        error: { message: 'Attachment not found.' },
-      });
-    }
-
-    const fileData = attachment.fileData;
-    const filename = attachment.filename;
-
-    res.setHeader('Content-Type', 'application/octet-stream');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`
-    );
-
-    const writeFileAsync = promisify(fs.writeFile);
-    const tempFilePath = path.join('/tmp', path.basename(filename));
-
-    await writeFileAsync(tempFilePath, fileData);
-
-    const fileStream = fs.createReadStream(tempFilePath);
-
-    fileStream.pipe(res);
-
-    fileStream.on('close', async () => {
-      await fs.promises.unlink(tempFilePath);
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).send({
-      data: null,
-      error: { message: 'Internal server error.' },
-    });
+  const attachment = await findAttachmentById(getAttachmentId(req), {
+    teamId: teamMember.teamId,
+    taskNumber: getTaskNumber(req),
+  });
+  if (!attachment) {
+    throw new ApiError(404, 'Not found');
   }
+
+  const filename = encodeURIComponent(attachment.filename).replace(
+    /['()*]/g,
+    (char) => '%' + char.charCodeAt(0).toString(16).toUpperCase()
+  );
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.setHeader(
+    'Content-Disposition',
+    "attachment; filename*=UTF-8''" + filename
+  );
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.status(200).send(Buffer.from(attachment.fileData));
 };
 
 // Upload an attachment
@@ -97,9 +87,16 @@ const handlePOST = async (req: NextApiRequest, res: NextApiResponse) => {
   const teamMember = await throwIfNoTeamAccess(req, res);
   throwIfNotAllowed(teamMember, 'task', 'update');
 
+  const task = await prisma.task.findFirst({
+    where: { teamId: teamMember.teamId, taskNumber: getTaskNumber(req) },
+    select: { id: true, title: true, taskNumber: true, teamId: true },
+  });
+  if (!task) {
+    throw new ApiError(404, 'Not found');
+  }
+
   try {
-    const { fields, files } = await readFile(req);
-    const { taskId } = fields;
+    const { files } = await readFile(req);
 
     const file = Object.values(files)[0] as formidable.File[];
 
@@ -107,46 +104,33 @@ const handlePOST = async (req: NextApiRequest, res: NextApiResponse) => {
 
     if (isAllowed) {
       try {
-        const url = await saveFileAsAttachment(Number(taskId), file[0]);
+        const url = await saveFileAsAttachment(task.id, file[0]);
 
         try {
-          const task = await prisma.task.findUnique({
-            where: { id: Number(taskId) },
-            select: {
-              id: true,
-              title: true,
-              taskNumber: true,
-              teamId: true,
-              team: { select: { slug: true } },
-            },
-          });
+          const teamSlug = teamMember.team.slug;
+          const recipients = await getTeamRecipientsBySlug(teamSlug);
+          const filename =
+            file[0]?.originalFilename ?? file[0]?.newFilename ?? 'file';
 
-          if (task) {
-            const teamSlug = task.team?.slug ?? (req.query.slug as string);
-            const recipients = await getTeamRecipientsBySlug(teamSlug);
-            const filename =
-              file[0]?.originalFilename ?? file[0]?.newFilename ?? 'file';
-
-            await notificationService.sendBulk(
-              recipients.map((user) => ({
-                type: NotificationType.FILE_UPLOADED,
-                title: `File uploaded: \"${task.title}\"`,
-                body: `${teamMember.user.name ?? 'Someone'} uploaded ${filename}.`,
-                link: `/teams/${teamSlug}/tasks/${task.taskNumber}`,
-                recipientId: user.id,
-                recipientEmail: user.email,
-                teamId: task.teamId,
-                metadata: {
-                  source: {
-                    taskId: task.id,
-                    taskNumber: task.taskNumber,
-                    event: 'file.uploaded',
-                    filename,
-                  },
+          await notificationService.sendBulk(
+            recipients.map((user) => ({
+              type: NotificationType.FILE_UPLOADED,
+              title: `File uploaded: \"${task.title}\"`,
+              body: `${teamMember.user.name ?? 'Someone'} uploaded ${filename}.`,
+              link: `/teams/${teamSlug}/tasks/${task.taskNumber}`,
+              recipientId: user.id,
+              recipientEmail: user.email,
+              teamId: task.teamId,
+              metadata: {
+                source: {
+                  taskId: task.id,
+                  taskNumber: task.taskNumber,
+                  event: 'file.uploaded',
+                  filename,
                 },
-              }))
-            );
-          }
+              },
+            }))
+          );
         } catch (notificationError) {
           console.error(
             'Failed to send file upload notification:',
@@ -175,15 +159,19 @@ const handlePOST = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 };
 
-// Delete a comment
-
 const handleDELETE = async (req: NextApiRequest, res: NextApiResponse) => {
   const teamMember = await throwIfNoTeamAccess(req, res);
   throwIfNotAllowed(teamMember, 'task', 'update');
 
-  const { id } = req.query;
-
-  await deleteAttachment(id as string);
+  const { count } = await deleteAttachment(getAttachmentId(req), {
+    teamId: teamMember.teamId,
+    taskNumber: getTaskNumber(req),
+  });
+  if (!count) {
+    throw new ApiError(404, 'Not found');
+  }
 
   return res.status(200).json({ data: {}, error: null });
 };
+
+export default withApiErrors(handler);

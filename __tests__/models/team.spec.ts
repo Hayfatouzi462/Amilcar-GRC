@@ -38,7 +38,7 @@ const prismaMock = prisma as unknown as {
     findUniqueOrThrow: jest.Mock;
   };
   teamMember: {
-    findFirstOrThrow: jest.Mock;
+    findFirst: jest.Mock;
   };
 };
 
@@ -133,7 +133,7 @@ describe('throwIfNoTeamAccess', () => {
 
     (getSession as jest.Mock).mockResolvedValue({ user: sessionUser });
     prismaMock.teamMember = {
-      findFirstOrThrow: jest.fn().mockResolvedValue(teamMemberFromSession),
+      findFirst: jest.fn().mockResolvedValue(teamMemberFromSession),
     };
 
     const req = createMockReq({
@@ -150,5 +150,17 @@ describe('throwIfNoTeamAccess', () => {
       ...teamMemberFromSession,
       user: sessionUser,
     });
+  });
+
+  it('returns a generic 404 for a team outside the session membership', async () => {
+    (getSession as jest.Mock).mockResolvedValue({ user: { id: 'user-2' } });
+    prismaMock.teamMember = { findFirst: jest.fn().mockResolvedValue(null) };
+
+    await expect(
+      throwIfNoTeamAccess(
+        createMockReq({ query: { slug: 'other-team' } }),
+        createMockRes()
+      )
+    ).rejects.toMatchObject({ status: 404, message: 'Not found' });
   });
 });

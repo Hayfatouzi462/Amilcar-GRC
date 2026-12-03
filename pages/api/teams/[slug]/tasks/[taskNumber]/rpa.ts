@@ -1,3 +1,4 @@
+import { withApiErrors } from '@/lib/api-errors';
 import { deleteProcedure, saveProcedure } from 'models/rpa';
 import { trackServerEvent } from '@/lib/matomo/server';
 import { MatomoEvent } from '@/lib/matomo/events';
@@ -7,10 +8,7 @@ import { throwIfNotAllowed } from 'models/user';
 import { validateApiRequestBody } from '@/lib/api-validation';
 import { rpaWriteRequestSchema } from '@/lib/properties';
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
   switch (method) {
@@ -103,3 +101,5 @@ const handleDELETE = async (req: NextApiRequest, res: NextApiResponse) => {
 
   return res.status(200).json({ data: {}, error: null });
 };
+
+export default withApiErrors(handler);

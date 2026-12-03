@@ -25,12 +25,13 @@ export const createAttachment = async (
   });
 };
 
-export const findAttachmentById = async (id: string) => {
-  const attachment = await prisma.attachment.findUnique({
-    where: { id },
+type AttachmentScope = { teamId: string; taskNumber: number };
+
+export const findAttachmentById = (id: string, task: AttachmentScope) =>
+  prisma.attachment.findFirst({
+    where: { id, task },
+    select: { filename: true, fileData: true },
   });
-  return attachment;
-};
 
 export const readFile = (
   req: NextApiRequest
@@ -96,13 +97,8 @@ export const saveFileAsAttachment = async (
   return url;
 };
 
-export const deleteAttachment = async (id: string) => {
-  await prisma.attachment.delete({
-    where: {
-      id,
-    },
-  });
-};
+export const deleteAttachment = (id: string, task: AttachmentScope) =>
+  prisma.attachment.deleteMany({ where: { id, task } });
 
 const getFileExtensionFromFileName = (fileName: string) => {
   const lastDotIndex = fileName.lastIndexOf('.');

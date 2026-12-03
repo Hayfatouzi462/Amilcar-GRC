@@ -8,6 +8,8 @@ import { init } from '@socialgouv/matomo-next';
 
 import '../styles/globals.css';
 import 'quill/dist/quill.snow.css';
+import '@uiw/react-md-editor/markdown-editor.css';
+import '@uiw/react-markdown-preview/markdown.css';
 import { useEffect } from 'react';
 import env from '@/lib/env';
 import { Theme, applyTheme } from '@/lib/theme';

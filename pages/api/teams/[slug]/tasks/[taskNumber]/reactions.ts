@@ -1,3 +1,4 @@
+import { withApiErrors } from '@/lib/api-errors';
 import { toggleReaction } from 'models/commentReaction';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { throwIfNoTeamAccess } from 'models/team';
@@ -15,10 +16,7 @@ const ALLOWED_EMOJIS = [
   '\u{2764}\u{FE0F}',
 ];
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
   if (method !== 'POST') {
@@ -136,3 +134,5 @@ const handlePOST = async (req: NextApiRequest, res: NextApiResponse) => {
 
   return res.status(200).json({ data: result, error: null });
 };
+
+export default withApiErrors(handler);

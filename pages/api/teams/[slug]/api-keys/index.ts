@@ -1,3 +1,4 @@
+import { sendApiError } from '@/lib/api-errors';
 import { createApiKey, fetchApiKeys } from 'models/apiKey';
 import { throwIfNoTeamAccess } from 'models/team';
 import { throwIfNotAllowed } from 'models/user';
@@ -31,11 +32,8 @@ export default async function handler(
           error: { message: `Method ${method} Not Allowed` },
         });
     }
-  } catch (error: any) {
-    const message = error.message || 'Something went wrong';
-    const status = error.status || 500;
-
-    res.status(status).json({ error: { message } });
+  } catch (error) {
+    sendApiError(res, error);
   }
 }
 

@@ -1,3 +1,4 @@
+import { withApiErrors } from '@/lib/api-errors';
 import {
   createComment,
   deleteComment,
@@ -23,10 +24,7 @@ const parsePositiveInteger = (value: string | string[] | undefined) => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
   switch (method) {
@@ -250,3 +248,5 @@ const handleDELETE = async (req: NextApiRequest, res: NextApiResponse) => {
 
   return res.status(200).json({ data: {}, error: null });
 };
+
+export default withApiErrors(handler);

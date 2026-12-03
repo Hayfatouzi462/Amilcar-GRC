@@ -17,6 +17,7 @@ import {
   setTeamProperty,
 } from '@/lib/properties';
 import { updateTeamPropertiesBySlug } from 'models/properties';
+import { ApiError } from '@/lib/errors';
 
 export const createTeam = async (param: {
   userEmail: string;
@@ -241,45 +242,38 @@ export const throwIfNoTeamAccess = async (
   if (bearerToken) {
     const { verifyApiKey } = await import('@/lib/api-key-auth');
 
-    try {
-      const slug = req.query.slug as string;
-      const { apiKey, admin } = await verifyApiKey(bearerToken, slug);
+    const slug = req.query.slug as string;
+    const { apiKey, admin } = await verifyApiKey(bearerToken, slug);
 
-      // Load team with subscription to match the shape returned by getTeamMember
-      const teamWithSub = await prisma.team.findUniqueOrThrow({
-        where: { id: apiKey.teamId },
-        include: { subscription: true },
-      });
+    // Load team with subscription to match the shape returned by getTeamMember
+    const teamWithSub = await prisma.team.findUniqueOrThrow({
+      where: { id: apiKey.teamId },
+      include: { subscription: true },
+    });
 
-      return {
-        // Satisfy the TeamMember type shape used by throwIfNotAllowed
-        id: admin.id,
-        teamId: apiKey.teamId,
-        userId: admin.userId,
-        role: Role.ADMIN,
-        createdAt: admin.createdAt,
-        updatedAt: admin.updatedAt,
-        team: teamWithSub,
-        user: {
-          id: admin.user.id,
-          name: admin.user.name || 'API Key',
-          email: admin.user.email || '',
-          roles: [{ teamId: apiKey.teamId, role: Role.ADMIN }],
-        },
-      };
-    } catch (error: any) {
-      const status = error.status || 401;
-      const message = error.message || 'Invalid API key';
-      res.status(status).json({ error: { message } });
-      throw error;
-    }
+    return {
+      // Satisfy the TeamMember type shape used by throwIfNotAllowed
+      id: admin.id,
+      teamId: apiKey.teamId,
+      userId: admin.userId,
+      role: Role.ADMIN,
+      createdAt: admin.createdAt,
+      updatedAt: admin.updatedAt,
+      team: teamWithSub,
+      user: {
+        id: admin.user.id,
+        name: admin.user.name || 'API Key',
+        email: admin.user.email || '',
+        roles: [{ teamId: apiKey.teamId, role: Role.ADMIN }],
+      },
+    };
   }
 
   // Fall back to session-based auth
   const session = await getSession(req, res);
 
-  if (!session) {
-    throw new Error('Unauthorized');
+  if (!session?.user?.id) {
+    throw new ApiError(401, 'Unauthorized');
   }
 
   const teamMember = await getTeamMember(
@@ -288,7 +282,7 @@ export const throwIfNoTeamAccess = async (
   );
 
   if (!teamMember) {
-    throw new Error('You do not have access to this team');
+    throw new ApiError(404, 'Not found');
   }
 
   return {
@@ -301,7 +295,7 @@ export const throwIfNoTeamAccess = async (
 
 // Get the current user's team member object
 export const getTeamMember = async (userId: string, slug: string) => {
-  const teamMember = await prisma.teamMember.findFirstOrThrow({
+  return prisma.teamMember.findFirst({
     where: {
       userId,
       team: {
@@ -319,8 +313,6 @@ export const getTeamMember = async (userId: string, slug: string) => {
       },
     },
   });
-
-  return teamMember;
 };
 
 export const countTeamMembers = async ({ where }) => {

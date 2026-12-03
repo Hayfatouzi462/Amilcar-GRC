@@ -36,6 +36,7 @@ jest.mock('lib/serialize', () => ({
 import { throwIfNoTeamAccess } from 'models/team';
 import { throwIfNotAllowed } from 'models/user';
 import { getTaskBySlugAndNumber, updateTask, deleteTask } from 'models/task';
+import { ApiError } from '@/lib/errors';
 
 const mockAuth = () => {
   (throwIfNoTeamAccess as jest.Mock).mockResolvedValue(mockTeamMember);
@@ -52,6 +53,44 @@ const baseTask = {
   description: '',
   properties: {},
 };
+
+describe('task authorization errors', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockAuth();
+  });
+
+  it.each(['GET', 'PUT'])(
+    'returns 404 for a foreign %s before data access',
+    async (method) => {
+      jest
+        .mocked(throwIfNoTeamAccess)
+        .mockRejectedValue(new ApiError(404, 'Not found'));
+      const res = createMockRes();
+      await handler(createMockReq({ method }), res);
+
+      expect(res._getStatusCode()).toBe(404);
+      expect(res._getBody()).toEqual({ error: { message: 'Not found' } });
+      expect(getTaskBySlugAndNumber).not.toHaveBeenCalled();
+      expect(updateTask).not.toHaveBeenCalled();
+    }
+  );
+
+  it('returns 403 when the permission check denies an AUDITOR update', async () => {
+    jest.mocked(throwIfNoTeamAccess).mockResolvedValue({
+      ...mockTeamMember,
+      role: 'AUDITOR',
+    } as Awaited<ReturnType<typeof throwIfNoTeamAccess>>);
+    jest.mocked(throwIfNotAllowed).mockImplementationOnce(() => {
+      throw new ApiError(403, 'You are not allowed to perform update on task');
+    });
+    const res = createMockRes();
+    await handler(createMockReq({ method: 'PUT' }), res);
+
+    expect(res._getStatusCode()).toBe(403);
+    expect(updateTask).not.toHaveBeenCalled();
+  });
+});
 
 describe('GET /api/teams/[slug]/tasks/[taskNumber]', () => {
   beforeEach(() => {

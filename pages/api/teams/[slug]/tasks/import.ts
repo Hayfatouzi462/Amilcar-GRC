@@ -1,3 +1,4 @@
+import { withApiErrors } from '@/lib/api-errors';
 import { createTask } from 'models/task';
 import { throwIfNoTeamAccess } from 'models/team';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -13,10 +14,7 @@ interface ImportTaskRow {
   description?: string;
 }
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
 
   switch (method) {
@@ -111,3 +109,5 @@ const handlePOST = async (req: NextApiRequest, res: NextApiResponse) => {
 
   return res.status(200).json({ data: { count }, error: null });
 };
+
+export default withApiErrors(handler);
