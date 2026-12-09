@@ -1,0 +1,13 @@
+# AI integration roadmap
+
+Unicis MCP is a candidate tool interface for retrieving domain context. grcskills supplies task instructions, examples and output conventions. Its `skills/`, `SKILL-LIST.md`, `templates/SKILL.template.md` and `tools/validate.mjs` support a reviewable, versioned skill catalog. Readiness walks, SoA reconciliation, vendor tiering and evidence gap analysis are candidates for an initial catalog. Validate each skill against Amilcar's schema and current authoritative framework material.
+
+At the audited revision, `src/mcp-server/src/index.ts` registers tasks, compliance, API-key administration, privacy and risk tools. It defaults to stdio and can expose a stateless Express HTTP endpoint. `src/mcp-server/src/services/api.ts` configures the backend URL and a process-wide bearer token. The endpoint does not establish the caller's Amilcar identity. Tool groups include writes and key creation, and the downstream API-key adapter carries ADMIN context. Treat the upstream server as a tool reference and keep its HTTP endpoint private. A read-only pilot needs an explicit allowlist, application-scoped reads and actor attribution before enabling any shared access. The separate OpenAI-backed chatbot at `pages/api/chatbot.ts` and `lib/chatbot.ts` is outside the pilot.
+
+1. Inventory the MCP tools, transport, credentials, tenant selection and every write path from the pinned source. Confirm tool behavior in Phase 1.
+2. Wrap a small read-only tool allowlist behind an Amilcar gateway that resolves the authenticated actor and tenant, checks permissions on every object and records retrievals.
+3. Feed only authorized evidence to a pinned skill. Treat evidence, external documents and tool outputs as untrusted inputs. Return drafts with object references, rationale and uncertainty. Record model and skill versions and avoid retaining sensitive prompt contents by default.
+4. Queue suggested relationships, assessment drafts and findings for human review. Any approved mutation passes through the normal user-authorized application service and audit journal.
+5. Evaluate tenant isolation, revoked access, fabricated citations, prompt injection, incomplete evidence and repeated runs before expanding scope.
+
+AI may analyze, draft, retrieve, correlate, prepare assessments, suggest relationships and identify missing evidence. Risk acceptance, control approval, declaring a control effective, signing compliance decisions and final audit judgments require authorized humans. The tool gateway should expose no actions that could execute those decisions directly. Keep provider, data residency and evidence retention choices optional and tenant-configurable.
