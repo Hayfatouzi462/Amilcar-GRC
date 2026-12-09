@@ -1,4 +1,5 @@
 import app from '@/lib/app';
+import { product } from '@/lib/amilcar/product';
 import { SessionProvider } from 'next-auth/react';
 import { appWithTranslation } from 'next-i18next';
 import Head from 'next/head';
@@ -7,6 +8,8 @@ import type { AppPropsWithLayout } from 'types';
 import { init } from '@socialgouv/matomo-next';
 
 import '../styles/globals.css';
+import '@xyflow/react/dist/style.css';
+import '../styles/amilcar.css';
 import 'quill/dist/quill.snow.css';
 import '@uiw/react-md-editor/markdown-editor.css';
 import '@uiw/react-markdown-preview/markdown.css';
@@ -40,7 +43,10 @@ function MyApp({ Component, pageProps }: AppPropsWithLayout) {
     <>
       <Head>
         <title>{app.name}</title>
-        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" href={product.iconUrl} type="image/png" />
+        <meta name="description" content={product.description} />
+        <meta property="og:site_name" content={product.name} />
+        <meta property="og:description" content={product.description} />
       </Head>
       <SessionProvider session={session}>
         <Toaster toastOptions={{ duration: 4000 }} />

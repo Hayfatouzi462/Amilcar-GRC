@@ -1,5 +1,12 @@
 {
   "get-started": "Commencer",
+  "shell-intelligence": "Amilcar Intelligence",
+  "shell-overview": "Vue d’ensemble",
+  "shell-governance": "Gouvernance et conformité",
+  "shell-operations": "Opérations",
+  "shell-risk": "Risques",
+  "shell-administration": "Administration",
+  "shell-resources": "Ressources",
   "languages": "Langues",
   "login": "Se connecter avec un compte existant",
   "errors": {

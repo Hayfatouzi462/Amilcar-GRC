@@ -78,6 +78,8 @@ model User {
 }
 
 model Team {
+  puzzleObjects PuzzleObject[]
+  puzzleRelationshipTypes PuzzleRelationshipType[]
   id           String        @id @default(uuid())
   taskIndex    Int           @default(1)
   name         String
@@ -466,4 +468,110 @@ enum TaskRecurrenceStatus {
   ACTIVE
   PAUSED
   ARCHIVED
+}
+
+enum PuzzleProvenanceKind {
+  AMILCAR_MANUAL
+  UPSTREAM
+  IMPORT
+  AI_SUGGESTION
+}
+
+enum PuzzleRelationshipEventKind {
+  OBJECT_REGISTERED
+  OBJECT_DEACTIVATED
+  RELATIONSHIP_CREATED
+  RELATIONSHIP_DEACTIVATED
+}
+
+model PuzzleObject {
+  id             String    @id @default(uuid()) @db.Uuid
+  teamId         String
+  kind           String
+  canonicalKey   String
+  generation     Int       @default(1)
+  registeredAt   DateTime  @default(now())
+  retiredAt      DateTime?
+  retirementCode String?
+
+  team     Team                      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  audit    PuzzleRelationshipEvent[]
+  outgoing PuzzleRelationship[]      @relation("PuzzleSource")
+  incoming PuzzleRelationship[]      @relation("PuzzleTarget")
+
+  @@unique([teamId, id])
+  @@unique([teamId, id, kind])
+  @@unique([teamId, kind, canonicalKey, generation])
+  @@index([teamId, kind, retiredAt, id])
+}
+
+model PuzzleRelationshipType {
+  teamId       String
+  code         String
+  label        String
+  inverseLabel String?
+  enabled      Boolean @default(true)
+
+  team  Team                         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  pairs PuzzleRelationshipTypePair[]
+
+  @@id([teamId, code])
+}
+
+model PuzzleRelationshipTypePair {
+  teamId     String
+  typeCode   String
+  sourceKind String
+  targetKind String
+  enabled    Boolean @default(true)
+
+  type          PuzzleRelationshipType @relation(fields: [teamId, typeCode], references: [teamId, code], onDelete: Cascade)
+  relationships PuzzleRelationship[]
+
+  @@id([teamId, typeCode, sourceKind, targetKind])
+}
+
+model PuzzleRelationship {
+  id                  String               @id @default(uuid()) @db.Uuid
+  teamId              String
+  sourceId            String               @db.Uuid
+  sourceKind          String
+  targetId            String               @db.Uuid
+  targetKind          String
+  typeCode            String
+  provenanceKind      PuzzleProvenanceKind
+  provenanceKey       String
+  provenanceReference String?
+  createdByUserId     String?
+  createdAt           DateTime             @default(now())
+  deactivatedByUserId String?
+  deactivatedAt       DateTime?
+  deactivationCode    String?
+
+  source   PuzzleObject               @relation("PuzzleSource", fields: [teamId, sourceId, sourceKind], references: [teamId, id, kind], onDelete: Cascade)
+  target   PuzzleObject               @relation("PuzzleTarget", fields: [teamId, targetId, targetKind], references: [teamId, id, kind], onDelete: Cascade)
+  typePair PuzzleRelationshipTypePair @relation(fields: [teamId, typeCode, sourceKind, targetKind], references: [teamId, typeCode, sourceKind, targetKind], onDelete: Cascade)
+  events   PuzzleRelationshipEvent[]
+
+  @@unique([teamId, id])
+  @@index([teamId, sourceId, deactivatedAt, createdAt, id])
+  @@index([teamId, targetId, deactivatedAt, createdAt, id])
+}
+
+model PuzzleRelationshipEvent {
+  id             String                      @id @default(uuid()) @db.Uuid
+  teamId         String
+  relationshipId String?                     @db.Uuid
+  objectId       String                      @db.Uuid
+  kind           PuzzleRelationshipEventKind
+  actorUserId    String?
+  systemActor    String?
+  occurredAt     DateTime                    @default(now())
+  reason         String?
+
+  object       PuzzleObject        @relation(fields: [teamId, objectId], references: [teamId, id], onDelete: Cascade)
+  relationship PuzzleRelationship? @relation(fields: [teamId, relationshipId], references: [teamId, id], onDelete: Cascade)
+
+  @@unique([teamId, relationshipId, kind])
+  @@index([teamId, relationshipId, occurredAt, id])
 }

@@ -94,6 +94,8 @@ interface CscPanelProps {
   mutateTasks: () => Promise<any>;
   /** All frameworks currently enabled for this team — forwarded to the mapping drawer */
   enabledFrameworks: ISO[];
+  section?: string;
+  focusedControl?: string;
 }
 
 export default function CscPanel({
@@ -103,13 +105,15 @@ export default function CscPanel({
   tasks,
   mutateTasks,
   enabledFrameworks,
+  section,
+  focusedControl,
 }: CscPanelProps) {
   const router = useRouter();
   const { t } = useTranslation(['common', `csc/${iso}`]);
   const { statuses, mutateStatuses } = useCscStatuses(slug, iso);
 
   // Read filter state from URL
-  const sectionFilterValue = (router.query.section as string) ?? '';
+  const sectionFilterValue = section ?? '';
   const statusFilterValue = (router.query.status as string) ?? '';
   const perPageValue = Number(router.query.perPage ?? 10);
 
@@ -123,11 +127,14 @@ export default function CscPanel({
   // Update URL with new filter values (replaces history to avoid back-stack pollution)
   const updateFilter = useCallback(
     (updates: Record<string, string | number | undefined>) => {
-      router.replace(
+      const query = { ...router.query };
+      delete query.control;
+      const navigate = focusedControl ? router.push : router.replace;
+      navigate(
         {
           pathname: router.pathname,
           query: {
-            ...router.query,
+            ...query,
             ...updates,
             // Reset to page 1 when filter changes
             ...(updates.section !== undefined || updates.status !== undefined
@@ -136,10 +143,10 @@ export default function CscPanel({
           },
         },
         undefined,
-        { shallow: true }
+        { shallow: !focusedControl }
       );
     },
-    [router]
+    [router, focusedControl]
   );
 
   const setSectionFilter = useCallback(
@@ -536,12 +543,21 @@ export default function CscPanel({
         </button>
       </div>
 
+      {focusedControl && (
+        <button
+          className="btn btn-sm btn-outline"
+          onClick={() => updateFilter({})}
+        >
+          {t('clear-filter')}
+        </button>
+      )}
       <ManagementCard className="mt-2 flex">
         <StatusesTable
           slug={slug}
           ISO={iso}
           tasks={tasks}
           statuses={statuses}
+          focusedControl={focusedControl}
           sectionFilter={sectionFilter}
           statusFilter={statusFilter}
           perPage={perPage}

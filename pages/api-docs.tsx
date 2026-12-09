@@ -1,5 +1,6 @@
 /* eslint-disable i18next/no-literal-string */
 import type { ReactElement } from 'react';
+import { product } from '@/lib/amilcar/product';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import type { NextPageWithLayout } from 'types';
@@ -11,7 +12,7 @@ const ApiDocs: NextPageWithLayout = () => {
   return (
     <>
       <Head>
-        <title>Unicis Platform — API Documentation</title>
+        <title>{`API Documentation | ${product.name}`}</title>
       </Head>
       <SwaggerUI url="/openapi.json" />
     </>

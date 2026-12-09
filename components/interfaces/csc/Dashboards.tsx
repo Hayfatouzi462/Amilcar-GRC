@@ -1,9 +1,10 @@
 import type { Team } from 'types';
-import CscTabs, {
-  MAPPING_MATRIX_TAB,
+import CscTabs, { MAPPING_MATRIX_TAB, type ActiveCscTab } from './CscTabs';
+import {
   MATRIX_QUERY_VALUE,
-  type ActiveCscTab,
-} from './CscTabs';
+  resolveCscSelection,
+  type ExactControlSelection,
+} from '@/lib/csc/source-selection';
 import { useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { ISO } from 'types';
@@ -13,35 +14,54 @@ import CscPanel from './CscPanel';
 import MappingMatrixPanel from './MappingMatrixPanel';
 import useTeamTasks from 'hooks/useTeamTasks';
 
-const Dashboard = ({ team, iso }: { team: Team; iso: ISO[] }) => {
+const Dashboard = ({
+  team,
+  iso,
+  selectedControl,
+}: {
+  team: Team;
+  iso: ISO[];
+  selectedControl: ExactControlSelection | null;
+}) => {
   const router = useRouter();
   const { tasks, mutateTasks } = useTeamTasks(team.slug);
 
   // Active framework lives in the URL (?framework=) rather than local state so
   // the shell Header can read it too and size its record-count badge to match.
-  const frameworkQuery = router.query.framework as string | undefined;
+  const selection =
+    resolveCscSelection(iso, router.query) ??
+    resolveCscSelection(iso, { framework: router.query.framework });
+  const framework = selection?.framework;
   const activeTab: ActiveCscTab =
-    frameworkQuery === MATRIX_QUERY_VALUE
-      ? MAPPING_MATRIX_TAB
-      : frameworkQuery && iso.includes(frameworkQuery as ISO)
-        ? (frameworkQuery as ISO)
-        : iso[0];
+    framework === MATRIX_QUERY_VALUE ? MAPPING_MATRIX_TAB : framework ?? iso[0];
+  const focusedControl =
+    selectedControl &&
+    selection?.framework === selectedControl.framework &&
+    selection.section === selectedControl.section &&
+    selection.control === selectedControl.control
+      ? selectedControl.control
+      : undefined;
 
   const setActiveTab = useCallback(
     (tab: ActiveCscTab) => {
-      router.replace(
+      if (tab === activeTab) return;
+      const query = { ...router.query };
+      delete query.section;
+      delete query.control;
+      const navigate = focusedControl ? router.push : router.replace;
+      navigate(
         {
           pathname: router.pathname,
           query: {
-            ...router.query,
+            ...query,
             framework: tab === MAPPING_MATRIX_TAB ? MATRIX_QUERY_VALUE : tab,
           },
         },
         undefined,
-        { shallow: true }
+        { shallow: !focusedControl }
       );
     },
-    [router]
+    [router, activeTab, focusedControl]
   );
 
   if (!tasks) {
@@ -78,6 +98,8 @@ const Dashboard = ({ team, iso }: { team: Team; iso: ISO[] }) => {
             tasks={tasks}
             mutateTasks={mutateTasks}
             enabledFrameworks={iso}
+            section={selection?.section}
+            focusedControl={focusedControl}
           />
         )}
       </div>
@@ -85,10 +107,16 @@ const Dashboard = ({ team, iso }: { team: Team; iso: ISO[] }) => {
   );
 };
 
-const WithISO = ({ team }: { team: Team }) => {
+const WithISO = ({
+  team,
+  selectedControl,
+}: {
+  team: Team;
+  selectedControl: ExactControlSelection | null;
+}) => {
   const { ISO } = useISO(team);
   if (!ISO) return <Loading />;
-  return <Dashboard team={team} iso={ISO} />;
+  return <Dashboard team={team} iso={ISO} selectedControl={selectedControl} />;
 };
 
 export default WithISO;

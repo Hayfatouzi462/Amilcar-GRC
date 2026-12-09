@@ -25,6 +25,7 @@ const StatusesTable = ({
   tasks,
   statuses,
   sectionFilter,
+  focusedControl,
   statusFilter,
   perPage,
   statusHandler,
@@ -39,6 +40,7 @@ const StatusesTable = ({
   tasks: Array<Task>;
   statuses: any;
   sectionFilter: string[] | null;
+  focusedControl?: string;
   statusFilter: null | Array<CscStatus>;
   perPage: number;
   statusHandler: (
@@ -130,6 +132,8 @@ const StatusesTable = ({
   // ── Filtering ──────────────────────────────────────────────
   const filteredControls = useMemo(() => {
     let controls = frameworks[ISO].controls;
+    if (focusedControl)
+      return controls.filter(({ id }) => id === focusedControl);
     const noSection = !sectionFilter?.length;
     const noStatus = !statusFilter?.length;
 
@@ -148,7 +152,7 @@ const StatusesTable = ({
     }
 
     return controls;
-  }, [ISO, frameworks, sectionFilter, statusFilter, statuses]);
+  }, [ISO, focusedControl, sectionFilter, statusFilter, statuses]);
 
   const {
     currentPage,
@@ -157,7 +161,7 @@ const StatusesTable = ({
     goToPage,
     prevButtonDisabled,
     nextButtonDisabled,
-  } = usePagination(filteredControls, perPage);
+  } = usePagination(filteredControls, focusedControl ? 1 : perPage);
 
   // ── Bulk selection callbacks (defined after pageData is available) ──
   const toggleAll = useCallback(() => {
@@ -324,7 +328,15 @@ const StatusesTable = ({
                   ISO
                 );
                 return (
-                  <tr key={control.id}>
+                  <tr
+                    key={control.id}
+                    aria-selected={focusedControl ? true : undefined}
+                    className={
+                      focusedControl
+                        ? 'bg-blue-50 dark:bg-slate-800'
+                        : undefined
+                    }
+                  >
                     {/* Selection checkbox */}
                     <td className="px-3 py-2 w-12">
                       {canEdit && (

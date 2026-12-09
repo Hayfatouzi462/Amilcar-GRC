@@ -1,6 +1,5 @@
-import app from '@/lib/app';
+import ProductIdentity from '@/components/amilcar/ProductIdentity';
 import { useTranslation } from 'next-i18next';
-import Image from 'next/image';
 import LocaleDropdown from '@/components/shared/LocaleDropdown';
 import { Button } from '@/components/shadcn/ui/button';
 import useTheme from 'hooks/useTheme';
@@ -40,13 +39,7 @@ export default function AuthLayout({
         <LocaleDropdown />
       </div>
       <div className="sm:mx-auto sm:w-full sm:max-w-sm text-center">
-        <Image
-          src="/unicis-platform-logo-ver-cropped.svg"
-          className="mx-auto h-48 w-auto"
-          alt={app.name}
-          width={48}
-          height={48}
-        />
+        <ProductIdentity centered />
         {heading && (
           <h2 className="mt-6 text-2xl font-bold leading-9 tracking-tight text-slate-900 dark:text-slate-100">
             {t(heading)}

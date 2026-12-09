@@ -8,6 +8,7 @@ import TeamNavigation from './TeamNavigation';
 import UserNavigation from './UserNavigation';
 import CopyrightItem from './CopyrightItem';
 import { Separator } from '@/components/shadcn/ui/separator';
+import { product } from '@/lib/amilcar/product';
 
 const Navigation = () => {
   const { asPath, isReady, query } = useRouter();
@@ -40,8 +41,12 @@ const Navigation = () => {
         {slug && (
           <>
             <Separator className="mb-1" />
+            <h2 className="px-2 py-1 text-xs font-semibold text-muted-foreground">
+              {t('shell-administration', { defaultValue: 'Administration' })}
+            </h2>
             <Link
               href={`/teams/${slug}/settings`}
+              aria-current={isSettingsActive ? 'page' : undefined}
               className={classNames(
                 'flex items-center rounded-md text-[13px] px-2 p-2 gap-2 transition-colors',
                 isSettingsActive
@@ -62,6 +67,12 @@ const Navigation = () => {
             </Link>
           </>
         )}
+        <Link
+          href={product.aboutPath}
+          className="block rounded-md p-2 text-xs opacity-80 hover:opacity-100"
+        >
+          {t('shell-about', { defaultValue: 'About / Open Source' })}
+        </Link>
         <CopyrightItem />
       </div>
     </nav>

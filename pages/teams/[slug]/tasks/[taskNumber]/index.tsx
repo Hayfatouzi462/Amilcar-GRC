@@ -5,6 +5,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { GetServerSidePropsContext } from 'next';
 import { getTeamAccess } from '@/lib/teams';
 import { isAllowed } from 'models/user';
+import { prisma } from '@/lib/prisma';
 import {
   Error,
   Loading,
@@ -71,16 +72,35 @@ const Panel = ({
   </ManagementCard>
 );
 
-const TaskById = () => {
+const TaskById = ({
+  canReadRisk,
+  riskLanding,
+}: {
+  canReadRisk: boolean;
+  riskLanding: boolean;
+}) => {
   const [tiaVisible, setTiaVisible] = useState(false);
   const [piaVisible, setPiaVisible] = useState(false);
   const [rmVisible, setRmVisible] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('Overview');
+  const [localTab, setLocalTab] = useState('Overview');
   const [activeCommentTab, setActiveCommentTab] = useState('Comments');
 
   const router = useRouter();
   const { t } = useTranslation('common');
+  const activeTab = riskLanding ? 'Risk Management' : localTab;
+
+  function selectTab(tab: string) {
+    if (tab === activeTab) return;
+    setLocalTab(tab);
+    if (riskLanding) {
+      const query = { ...router.query };
+      delete query.tab;
+      void router.push({ pathname: router.pathname, query }, undefined, {
+        scroll: false,
+      });
+    }
+  }
   const { taskNumber, slug } = router.query as {
     slug: string;
     taskNumber: string;
@@ -109,7 +129,11 @@ const TaskById = () => {
       )}
 
       {/* Module tabs */}
-      <TaskTab activeTab={activeTab} setActiveTab={setActiveTab} />
+      <TaskTab
+        activeTab={activeTab}
+        setActiveTab={selectTab}
+        canReadRisk={canReadRisk}
+      />
 
       {/* ── Overview ─────────────────────────────────────────────────── */}
       {activeTab === 'Overview' && (
@@ -225,7 +249,7 @@ const TaskById = () => {
       )}
 
       {/* ── Risk Management ─────────────────────────────────────────── */}
-      {activeTab === 'Risk Management' && (
+      {canReadRisk && activeTab === 'Risk Management' && (
         <div
           id={toTaskPanelId('Risk Management')}
           role="tabpanel"
@@ -363,6 +387,29 @@ export async function getServerSideProps({
     return { notFound: true };
   }
 
+  const canReadRisk = isAllowed(access.teamMember.role, 'rm', 'read');
+  const riskLanding = query.tab === 'risk-management';
+  if (riskLanding) {
+    if (
+      !canReadRisk ||
+      typeof query.taskNumber !== 'string' ||
+      !/^[1-9][0-9]*$/.test(query.taskNumber)
+    )
+      return { notFound: true };
+    const taskNumber = Number(query.taskNumber);
+    if (taskNumber > 2147483647) return { notFound: true };
+    const task = await prisma.task.findFirst({
+      where: { teamId: access.team.id, taskNumber },
+      select: { properties: true },
+    });
+    if (!task || !getRmRisk(task.properties)) return { notFound: true };
+  } else if (
+    Array.isArray(query.tab) &&
+    query.tab.includes('risk-management')
+  ) {
+    return { notFound: true };
+  }
+
   const cscTranslations = [
     'csc/iso-2013',
     'csc/iso-2022',
@@ -380,6 +427,8 @@ export async function getServerSideProps({
 
   return {
     props: {
+      canReadRisk,
+      riskLanding,
       ...(locale
         ? await serverSideTranslations(locale, [
             'common',

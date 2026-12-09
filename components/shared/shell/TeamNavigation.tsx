@@ -1,5 +1,7 @@
+import { product } from '@/lib/amilcar/product';
 import {
   CodeBracketIcon,
+  PuzzlePieceIcon,
   DocumentTextIcon,
   ChatBubbleBottomCenterTextIcon,
   QuestionMarkCircleIcon,
@@ -92,163 +94,236 @@ const TeamNavigation = ({ slug, activePathname }: NavigationItemsProps) => {
   const iapCount = teamCourses?.length ?? 0;
   const assetCount = auditorStats?.total_nodes ?? 0;
 
-  const menus: (MenuItem | null)[] = [
+  const groups: {
+    label: string;
+    items: (MenuItem | null)[];
+    secondary?: boolean;
+  }[] = [
     {
-      name: t('Dashboard'),
-      href: `/teams/${slug}/dashboard`,
-      icon: ChartBarIcon,
-      className: 'fill-blue-600 stroke-blue-600', // ← без h-5 w-5
-      active:
-        activePathname?.startsWith(`/teams/${slug}`) &&
-        relativePath.includes('dashboard'),
+      label: t('shell-overview', { defaultValue: 'Overview' }),
+      items: [
+        {
+          name: t('Dashboard'),
+          href: `/teams/${slug}/dashboard`,
+          icon: ChartBarIcon,
+          className: 'fill-blue-600 stroke-blue-600', // ← без h-5 w-5
+          active:
+            activePathname?.startsWith(`/teams/${slug}`) &&
+            relativePath.includes('dashboard'),
+        },
+      ],
     },
     {
-      name: t('all-tasks'),
-      href: `/teams/${slug}/tasks`,
-      icon: QueueListIcon,
-      className: 'fill-blue-600 stroke-blue-600',
-      active:
-        activePathname?.startsWith(`/teams/${slug}`) &&
-        relativePath.includes('tasks'),
-      badge:
-        overdueCount > 0
-          ? { count: overdueCount, variant: 'red' }
-          : tasks && tasks.length > 0
-            ? { count: tasks.length, variant: 'neutral' }
-            : undefined,
+      label: t('shell-governance', { defaultValue: 'Governance & Compliance' }),
+      items: [
+        canAccess('csc', ['read'])
+          ? {
+              name: t('csc'),
+              href: `/teams/${slug}/csc`,
+              icon: () => <Icon src="/unicis-csc-logo.png" />,
+              active:
+                activePathname?.startsWith(`/teams/${slug}`) &&
+                relativePath.includes('csc'),
+              badge:
+                openCscCount > 0
+                  ? { count: openCscCount, variant: 'amber' }
+                  : undefined,
+            }
+          : null,
+        canAccess('rpa', ['read'])
+          ? {
+              name: t('rpa-activities'),
+              href: `/teams/${slug}/rpa`,
+              icon: () => <Icon src="/unicis-rpa-logo.png" />,
+              active:
+                activePathname?.startsWith(`/teams/${slug}`) &&
+                relativePath.includes('rpa'),
+              badge:
+                rpaCount > 0
+                  ? { count: rpaCount, variant: 'neutral' }
+                  : undefined,
+            }
+          : null,
+        canAccess('tia', ['read'])
+          ? {
+              name: t('tia'),
+              href: `/teams/${slug}/tia`,
+              icon: () => <Icon src="/unicis-tia-logo.png" />,
+              active:
+                activePathname?.startsWith(`/teams/${slug}`) &&
+                relativePath.includes('tia'),
+              badge:
+                tiaCount > 0
+                  ? { count: tiaCount, variant: 'neutral' }
+                  : undefined,
+            }
+          : null,
+        canAccess('pia', ['read'])
+          ? {
+              name: t('pia'),
+              href: `/teams/${slug}/pia`,
+              icon: () => <Icon src="/unicis-privacy-impact-logo.png" />,
+              active:
+                activePathname?.startsWith(`/teams/${slug}`) &&
+                relativePath.includes('pia'),
+              badge:
+                piaCount > 0
+                  ? { count: piaCount, variant: 'neutral' }
+                  : undefined,
+            }
+          : null,
+      ],
     },
-    hasAssetModuleAccess
-      ? {
-          name: t('fleet:asset-management', {
-            defaultValue: 'Asset Management',
-          }),
-          href: `/teams/${slug}/asset`,
-          icon: () => <Icon src="/asset-dashboard.png" />,
+    {
+      label: t('shell-risk', { defaultValue: 'Risk' }),
+      items: [
+        canAccess('rm', ['read'])
+          ? {
+              name: t('rm'),
+              href: `/teams/${slug}/risk-management`,
+              icon: () => <Icon src="/unicis-risk-logo.png" />,
+              active:
+                activePathname?.startsWith(`/teams/${slug}`) &&
+                relativePath.includes('risk-management'),
+              badge:
+                openRmCount > 0
+                  ? { count: openRmCount, variant: 'red' }
+                  : undefined,
+            }
+          : null,
+      ],
+    },
+    {
+      label: t('shell-operations', { defaultValue: 'Operations' }),
+      items: [
+        {
+          name: t('all-tasks'),
+          href: `/teams/${slug}/tasks`,
+          icon: QueueListIcon,
           className: 'fill-blue-600 stroke-blue-600',
-          active: activePathname === `/teams/${slug}/asset`,
-          badge:
-            assetCount > 0
-              ? { count: assetCount, variant: 'neutral' }
-              : undefined,
-        }
-      : null,
-    canAccess('rpa', ['read'])
-      ? {
-          name: t('rpa-activities'),
-          href: `/teams/${slug}/rpa`,
-          icon: () => <Icon src="/unicis-rpa-logo.png" />,
           active:
             activePathname?.startsWith(`/teams/${slug}`) &&
-            relativePath.includes('rpa'),
+            relativePath.includes('tasks'),
           badge:
-            rpaCount > 0 ? { count: rpaCount, variant: 'neutral' } : undefined,
-        }
-      : null,
-    canAccess('tia', ['read'])
-      ? {
-          name: t('tia'),
-          href: `/teams/${slug}/tia`,
-          icon: () => <Icon src="/unicis-tia-logo.png" />,
-          active:
-            activePathname?.startsWith(`/teams/${slug}`) &&
-            relativePath.includes('tia'),
-          badge:
-            tiaCount > 0 ? { count: tiaCount, variant: 'neutral' } : undefined,
-        }
-      : null,
-    canAccess('pia', ['read'])
-      ? {
-          name: t('pia'),
-          href: `/teams/${slug}/pia`,
-          icon: () => <Icon src="/unicis-privacy-impact-logo.png" />,
-          active:
-            activePathname?.startsWith(`/teams/${slug}`) &&
-            relativePath.includes('pia'),
-          badge:
-            piaCount > 0 ? { count: piaCount, variant: 'neutral' } : undefined,
-        }
-      : null,
-    canAccess('csc', ['read'])
-      ? {
-          name: t('csc'),
-          href: `/teams/${slug}/csc`,
-          icon: () => <Icon src="/unicis-csc-logo.png" />,
-          active:
-            activePathname?.startsWith(`/teams/${slug}`) &&
-            relativePath.includes('csc'),
-          badge:
-            openCscCount > 0
-              ? { count: openCscCount, variant: 'amber' }
-              : undefined,
-        }
-      : null,
-    canAccess('iap_course', ['update'])
-      ? {
-          name: t('iap'),
-          href: `/teams/${slug}/iap`,
-          icon: () => <Icon src="/unicis-iap-logo.png" />,
-          active:
-            activePathname?.startsWith(`/teams/${slug}`) &&
-            relativePath.includes('iap') &&
-            !relativePath.includes('iap/admin'),
-          badge:
-            iapCount > 0 ? { count: iapCount, variant: 'neutral' } : undefined,
-        }
-      : null,
-    canAccess('rm', ['read'])
-      ? {
-          name: t('rm'),
-          href: `/teams/${slug}/risk-management`,
-          icon: () => <Icon src="/unicis-risk-logo.png" />,
-          active:
-            activePathname?.startsWith(`/teams/${slug}`) &&
-            relativePath.includes('risk-management'),
-          badge:
-            openRmCount > 0
-              ? { count: openRmCount, variant: 'red' }
-              : undefined,
-        }
-      : null,
-    { name: 'line-break', href: '' },
-    {
-      name: t('rest-api-docs'),
-      href: '/api-docs',
-      icon: DocumentTextIcon,
-      className: 'stroke-blue-600',
-      openInNewTab: true,
+            overdueCount > 0
+              ? { count: overdueCount, variant: 'red' }
+              : tasks && tasks.length > 0
+                ? { count: tasks.length, variant: 'neutral' }
+                : undefined,
+        },
+        hasAssetModuleAccess
+          ? {
+              name: t('fleet:asset-management', {
+                defaultValue: 'Asset Management',
+              }),
+              href: `/teams/${slug}/asset`,
+              icon: () => <Icon src="/asset-dashboard.png" />,
+              className: 'fill-blue-600 stroke-blue-600',
+              active: activePathname === `/teams/${slug}/asset`,
+              badge:
+                assetCount > 0
+                  ? { count: assetCount, variant: 'neutral' }
+                  : undefined,
+            }
+          : null,
+        canAccess('iap_course', ['update'])
+          ? {
+              name: t('iap'),
+              href: `/teams/${slug}/iap`,
+              icon: () => <Icon src="/unicis-iap-logo.png" />,
+              active:
+                activePathname?.startsWith(`/teams/${slug}`) &&
+                relativePath.includes('iap') &&
+                !relativePath.includes('iap/admin'),
+              badge:
+                iapCount > 0
+                  ? { count: iapCount, variant: 'neutral' }
+                  : undefined,
+            }
+          : null,
+      ],
     },
     {
-      name: t('documentation'),
-      href: 'https://www.unicis.tech/docs',
-      icon: CodeBracketIcon,
-      className: 'stroke-blue-600',
-      openInNewTab: true,
+      label: t('shell-intelligence', { defaultValue: 'Amilcar Intelligence' }),
+      items: [
+        canAccess('team', ['read'])
+          ? {
+              name: product.puzzle.name,
+              href: `/teams/${slug}${product.puzzle.path}`,
+              icon: PuzzlePieceIcon,
+              active: relativePath === product.puzzle.path,
+            }
+          : null,
+      ],
     },
     {
-      name: t('knowledge-base'),
-      href: 'https://www.unicis.tech/kb',
-      icon: LifebuoyIcon,
-      className: 'stroke-blue-600',
-      openInNewTab: true,
+      label: t('shell-resources', { defaultValue: 'Resources' }),
+      secondary: true,
+      items: [
+        {
+          name: t('rest-api-docs'),
+          href: '/api-docs',
+          icon: DocumentTextIcon,
+          className: 'stroke-blue-600',
+          openInNewTab: true,
+        },
+        {
+          name: t('shell-upstream-documentation', {
+            defaultValue: 'Upstream documentation',
+          }),
+          href: 'https://www.unicis.tech/docs',
+          icon: CodeBracketIcon,
+          className: 'stroke-blue-600',
+          openInNewTab: true,
+        },
+        {
+          name: t('knowledge-base'),
+          href: 'https://www.unicis.tech/kb',
+          icon: LifebuoyIcon,
+          className: 'stroke-blue-600',
+          openInNewTab: true,
+        },
+        {
+          name: t('feedback'),
+          href: 'https://feedback.unicis.tech',
+          icon: ChatBubbleBottomCenterTextIcon,
+          className: 'stroke-blue-600',
+          openInNewTab: true,
+        },
+        {
+          name: t('shell-upstream-support', {
+            defaultValue: 'Upstream support',
+          }),
+          href: 'https://discord.com/invite/8TwyeD97HD',
+          icon: QuestionMarkCircleIcon,
+          className: 'stroke-blue-600',
+          openInNewTab: true,
+        },
+      ],
     },
-    {
-      name: t('feedback'),
-      href: 'https://feedback.unicis.tech',
-      icon: ChatBubbleBottomCenterTextIcon,
-      className: 'stroke-blue-600',
-      openInNewTab: true,
-    },
-    {
-      name: t('support'),
-      href: 'https://discord.com/invite/8TwyeD97HD',
-      icon: QuestionMarkCircleIcon,
-      className: 'stroke-blue-600',
-      openInNewTab: true,
-    },
-    // Settings has been moved to the sidebar footer (Navigation.tsx)
   ];
 
-  return <NavigationItems menus={menus} />;
+  return (
+    <div className="space-y-3">
+      {groups
+        .filter(({ items }) => items.some(Boolean))
+        .map(({ label, items, secondary }) =>
+          secondary ? (
+            <details key={label} className="px-2 text-xs">
+              <summary className="cursor-pointer py-2">{label}</summary>
+              <NavigationItems menus={items} />
+            </details>
+          ) : (
+            <section key={label} aria-label={label}>
+              <h2 className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide">
+                {label}
+              </h2>
+              <NavigationItems menus={items} />
+            </section>
+          )
+        )}
+    </div>
+  );
 };
 
 export default TeamNavigation;

@@ -18,6 +18,7 @@ import { useGetPackId } from '@/hooks/fleets/packs/useGetPackId';
 import { useGetQueryId } from '@/hooks/fleets/queries/useGetQueryId';
 import { useGetTagId } from '@/hooks/fleets/Tags/useGetTagId';
 import type { ISO } from 'types';
+import { product } from '@/lib/amilcar/product';
 import {
   hasPiaRisk,
   hasRmRisk,
@@ -109,6 +110,7 @@ function useModuleTitle(): ModuleTitle {
 
     // Global / account routes (no team slug)
     const path = asPath.split('?')[0];
+    if (path === product.aboutPath) return { title: 'About', count: 0 };
     if (path === '/teams') return { title: t('all-teams'), count: 0 };
     if (path === '/settings/account')
       return {
@@ -130,6 +132,9 @@ function useModuleTitle(): ModuleTitle {
     // Team-scoped routes
     if (!slug) return { title: '', count: 0 };
     const relative = path.replace(`/teams/${slug}`, '');
+    if (relative === product.puzzle.path) {
+      return { title: product.puzzle.name, count: 0 };
+    }
     if (!relative || relative === '/')
       return { title: t('team-dashboard'), count: 0 };
     if (relative.startsWith('/dashboard'))
@@ -282,7 +287,7 @@ const Header = ({ setSidebarOpen }: HeaderProps) => {
   }
 
   return (
-    <div className="sticky top-0 z-40 flex h-12 shrink-0 items-center bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 sm:px-6 lg:px-6 gap-x-3">
+    <div className="amilcar-header sticky top-0 z-40 flex h-14 shrink-0 items-center bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 sm:px-6 lg:px-6 gap-x-3">
       {/* Left: hamburger + module title — flex-1 so it fills space and title can truncate */}
       <div className="flex items-center gap-x-2.5 flex-1 min-w-0">
         <button

@@ -12,12 +12,16 @@ export const toTaskPanelId = (name: string) =>
 const TaskTab = ({
   activeTab,
   setActiveTab,
+  canReadRisk = true,
 }: {
   activeTab: string;
+  canReadRisk?: boolean;
   setActiveTab: (name: string) => void;
 }) => {
   const { t } = useTranslation('common');
-  const navigations = taskNavigations(activeTab);
+  const navigations = taskNavigations(activeTab).filter(
+    ({ name }) => name !== 'Risk Management' || canReadRisk
+  );
 
   // Map navigation name → i18n key (falls back to raw name if no key exists)
   const labelKey: Record<string, string> = {

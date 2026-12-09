@@ -45,7 +45,7 @@ export default function AppShell({ children }) {
       <AiChat />
       <div className="lg:pl-64 dark:border-gray-200">
         <Header setSidebarOpen={setSidebarOpen} />
-        <main className="py-6 dark:bg-black">
+        <main className="amilcar-main min-h-[calc(100dvh-3.5rem)] py-5">
           <div className="mx-auto px-4 sm:px-6 lg:px-6">{children}</div>
         </main>
       </div>

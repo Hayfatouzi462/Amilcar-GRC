@@ -1,4 +1,4 @@
-import app from '@/lib/app';
+import ProductIdentity from '@/components/amilcar/ProductIdentity';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
@@ -9,7 +9,7 @@ const Brand = () => {
   if (!slug) {
     return (
       <div className="flex pt-6 shrink-0 items-center text-xl font-bold gap-2">
-        <img src={app.logoUrl} alt={app.name} />
+        <ProductIdentity />
       </div>
     );
   }
@@ -17,7 +17,7 @@ const Brand = () => {
   return (
     <Link href={`/teams/${slug}/dashboard`}>
       <div className="flex pt-6 shrink-0 items-center text-xl font-bold gap-2 cursor-pointer hover:opacity-80 transition-opacity">
-        <img src={app.logoUrl} alt={app.name} />
+        <ProductIdentity />
       </div>
     </Link>
   );
